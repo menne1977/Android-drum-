@@ -26,3 +26,9 @@ ESP-Tasten: Bass L = A/S/D (leise/mittel/laut), Bass R = J/K/L, Hi-Hat H = zu, G
 - `app/src/main/assets/index.html` – das komplette Drumset (läuft auch allein im Browser / HTML-Viewer)
 - `app/src/main/java/.../MainActivity.java` – WebView-Hülle (Vollbild, Querformat, Datei-Auswahl für WAVs)
 - `esp32c3/` – Firmware für die Fußpedale
+
+## Samples
+Die echten Drum-Sounds stammen aus **Big Rusty Drums** von Karoryfer Samples (CC0 1.0, gemeinfrei),
+https://github.com/sfzinstruments/karoryfer.big-rusty-drums – je Instrument mehrere Anschlagstufen und Wechsel-Samples,
+Close- und Overhead-Mikros gemischt, als Opus komprimiert. Die einzelnen Dateien liegen auch in `samples/`.
+Tom 1, Crash 3/4, Splash 1/2 und China R sind umgestimmte Varianten der vorhandenen Trommeln/Becken.

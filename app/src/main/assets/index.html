@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b0c10">
+<title>DTM Titan Drums</title>
+<style>
+/* VOICE: Bühne bei Nacht, Werkzeug zum Spielen
+   IDEA: ein echtes Drumset von oben, wie im Proberaum
+   PICTURE: das ganze Set füllt den Bildschirm, goldene Becken, weiße Felle, rote Kessel
+   COLOUR and TYPE: tiefes Schwarz-Braun, Gold, Signalrot; System-Sans fett
+   LAYOUT: schmale Leiste oben, darunter nur das Set; Einstellungen als Seitenblatt */
+:root{--bg:#0b0c10;--pn:#14161d;--ln:#2a2e3a;--tx:#ecebe8;--mu:#a2a7b3;--ac:#e0393e}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{position:fixed;inset:0 0 auto 0;height:56px;display:flex;align-items:center;gap:10px;padding:0 12px;background:linear-gradient(#181a23,#101219);border-bottom:1px solid var(--ln);z-index:20;overflow-x:auto;scrollbar-width:none}
+#top::-webkit-scrollbar{display:none}
+.logo{font-weight:800;font-size:17px;white-space:nowrap;letter-spacing:.3px}.logo b{color:var(--ac)}
+.chips{display:flex;gap:3px;background:#0c0d12;border:1px solid var(--ln);border-radius:10px;padding:3px;flex:none}
+.chip{border:0;background:none;color:var(--mu);font:600 13px system-ui;padding:8px 10px;border-radius:7px;white-space:nowrap}
+.chip.on{background:var(--ac);color:#fff}
+.ctl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mu);white-space:nowrap;flex:none}
+input[type=range]{width:100px;accent-color:var(--ac);touch-action:pan-x;height:30px}
+.btn{border:1px solid var(--ln);background:#1c1f29;color:var(--tx);font:600 13px system-ui;padding:9px 12px;border-radius:9px;white-space:nowrap;flex:none;min-height:40px}
+.btn.on,.btn.lrn{border-color:var(--ac);background:#3a1517;color:#fff}
+.sp{flex:1}
+</style>
+<div id="top">
+  <div class="logo">DTM <b>Titan</b> Drums</div>
+  <div class="chips" id="rooms"></div>
+  <label class="ctl">Hall <input type="range" id="wet" min="0" max="0.7" step="0.01"></label>
+  <label class="ctl">Lautst. <input type="range" id="vol" min="0" max="1.2" step="0.01"></label>
+  <div class="sp"></div>
+  <button class="btn" data-open="foot">Füße</button>
+  <button class="btn" data-open="mix">Mixer &amp; Sounds</button>
+  <button class="btn" id="fs">Vollbild</button>
+</div>
+
+<style>
+#wrap{position:fixed;left:0;right:0;top:56px;bottom:0;overflow:hidden;background:radial-gradient(ellipse at 50% 58%,#2b2420 0%,#16130f 48%,#070709 100%)}
+#stage{position:absolute;left:0;top:0;width:1600px;height:1000px;transform-origin:0 0}
+.rug{position:absolute;left:170px;top:150px;width:1260px;height:840px;border-radius:50%;background:radial-gradient(closest-side,#40201f 0%,#2b1515 70%,transparent 100%);opacity:.85}
+.pad{position:absolute;border-radius:50%;will-change:transform}
+.fl{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,226,170,.35) 60%,transparent);opacity:0;pointer-events:none}
+.lb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 17px system-ui;white-space:nowrap;pointer-events:none;text-align:center;line-height:1.1}
+.lb small{display:block;font-size:12px;font-weight:700;opacity:.8}
+.drum{background:radial-gradient(circle at 42% 38%,#fffdf8 0%,#eeeae0 45%,#d9d3c4 68%,#c5bea9 74%,#e6e1d5 100%);box-shadow:0 0 0 5px #dfe3e8,0 0 0 8px #8a9098,0 0 0 19px #6d0f1c,0 0 0 21px #2a0509,0 16px 34px 18px rgba(0,0,0,.55);z-index:2}
+.drum .lb{color:#3b3631}
+.kick{background:radial-gradient(circle at 50% 42%,#24252c 0%,#131419 62%,#0a0a0d 100%);box-shadow:0 0 0 7px #d3d7dc,0 0 0 11px #7b8189,0 0 0 27px #6d0f1c,0 0 0 29px #2a0509,0 20px 34px 22px rgba(0,0,0,.6);z-index:1}
+.kick .lb{color:#fff;font-size:22px}.kick .lb small{color:var(--ac);font-size:13px;letter-spacing:1px}
+.cym{--bell:11%;background:radial-gradient(closest-side,#f9e4a4 0,#e4c06a calc(var(--bell) - 2%),#9c7124 var(--bell),transparent calc(var(--bell) + 1.5%)),repeating-radial-gradient(closest-side,rgba(70,40,0,.11) 0 1.6px,rgba(255,244,210,.07) 1.6px 4.2px),conic-gradient(from 20deg,#b4802a,#f4d888,#a87422,#f0cf78,#b07c26,#f7e0a0,#a87422,#e9c46c,#b4802a);box-shadow:0 0 0 2px #6e4a12,0 18px 30px 10px rgba(0,0,0,.5);z-index:3}
+.cym .lb{color:#3d2905;text-shadow:0 1px 0 rgba(255,240,200,.6)}
+.ride{--bell:30%}
+.china{background:radial-gradient(closest-side,#e9a868 0,#c27a3a 9%,#5c2a0a 11%,transparent 12.5%),repeating-radial-gradient(closest-side,rgba(40,15,0,.16) 0 1.8px,rgba(255,210,170,.06) 1.8px 4.5px),conic-gradient(from 60deg,#8a4a1c,#d99d5c,#7a3c14,#cf9150,#84451a,#e0a868,#7a3c14,#c68748,#8a4a1c);box-shadow:inset 0 0 0 11px rgba(55,22,4,.55),0 0 0 3px #46200a,0 18px 30px 10px rgba(0,0,0,.5)}
+.china .lb{color:#fff;text-shadow:0 2px 3px #000}
+.zone{position:absolute;inset:22.5%;border-radius:50%;border:2px dashed rgba(60,35,0,.45);pointer-events:none}
+.hst{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);font:800 12px system-ui;padding:2px 8px;border-radius:20px;background:#1a1a1a;color:#fff;pointer-events:none}
+.pedal{border-radius:22px 22px 34px 34px;background:linear-gradient(#a7aeb7,#646a73 30%,#2e3238);box-shadow:inset 0 0 0 3px #c9ced5,0 14px 24px 8px rgba(0,0,0,.6);z-index:2}
+.pedal .lb{color:#fff;text-shadow:0 2px 3px #000;font-size:15px}
+.pedal.dn{background:linear-gradient(#7c838c,#454a52 30%,#1e2126)}
+.mine{position:absolute;right:12%;top:12%;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font:800 13px/22px system-ui;text-align:center;pointer-events:none;box-shadow:0 2px 4px #000}
+#start{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(5,5,7,.86);text-align:center}
+#start h1{font-size:40px;line-height:1.05;margin-bottom:10px}#start h1 b{color:var(--ac)}
+#start p{color:var(--mu);font-size:17px}
+#start .go{margin-top:22px;font:800 20px system-ui;padding:16px 34px;border-radius:14px;border:0;background:var(--ac);color:#fff}
+#start .go:disabled{background:#3a3d48;color:#9aa}
+</style>
+<div id="wrap"><div id="stage"><div class="rug"></div></div></div>
+<div id="start"><div><h1>DTM <b>Titan</b> Drums</h1><p id="stTxt">Sounds werden erzeugt …</p><button class="go" id="go" disabled>Bitte warten</button></div></div>
+
+<style>
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(640px,96vw);background:var(--pn);border-left:1px solid var(--ln);z-index:40;transform:translateX(105%);transition:transform .22s ease;overflow-y:auto;touch-action:pan-y;padding:16px 18px 40px;user-select:text}
+.sheet.op{transform:none}
+.shd{display:flex;align-items:center;gap:10px;margin-bottom:12px}.shd h2{font-size:21px;flex:1}
+.sheet h3{font-size:15px;margin:18px 0 8px;color:#fff}
+.sheet p,.sheet li{color:var(--mu);font-size:14px}
+.sheet ol{padding-left:20px;display:grid;gap:6px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+.row .nm{width:118px;font-weight:700;flex:none}
+.row .kv{flex:1;color:var(--mu);font-size:13px}
+.tg{display:flex;gap:10px;align-items:center;padding:9px 0;font-size:14px;border-bottom:1px solid var(--ln)}
+.tg input{width:22px;height:22px;accent-color:var(--ac)}
+.mx{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#181b23}
+.mx .t{display:flex;align-items:center;gap:8px;font-weight:800;margin-bottom:4px}
+.mx .t span{flex:1}
+.sl{display:grid;grid-template-columns:70px minmax(0,1fr) 44px;align-items:center;gap:8px;font-size:13px;color:var(--mu)}
+.sl input{width:100%}
+.snd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mu);padding-top:6px}
+.snd b{color:var(--tx);min-width:84px}
+.snd .btn{padding:6px 10px;min-height:34px;font-size:12px}
+.tag{font-size:11px;font-weight:800;padding:2px 7px;border-radius:10px;background:#2b2f3b;color:#cfd3da}
+.tag.u{background:var(--ac);color:#fff}
+table.k{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}table.k td{padding:5px 4px;border-bottom:1px solid var(--ln);color:var(--mu)}table.k td:first-child{color:var(--tx);font-weight:700}
+#veil{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.35);display:none}#veil.op{display:block}
+</style>
+<div id="veil"></div>
+<div class="sheet" id="foot">
+  <div class="shd"><h2>Füße: 2 Bassdrums + Hi-Hat</h2><button class="btn" data-close>Schließen</button></div>
+  <p>Drei Wege, mit den Füßen zu spielen – alle gleichzeitig nutzbar:</p>
+  <ol>
+    <li><b>ESP32-C3 als Bluetooth-Pedal-Box</b> (Hall-Sensoren oder Piezos an den Pedalen). Der ESP meldet sich als Bluetooth-Tastatur „DTM Pedale“ – funktioniert in der App, in Chrome und im HTML-Viewer. Anschlagstärke kommt in 3 Stufen an (Tabelle unten).</li>
+    <li><b>Fertige Bluetooth-Fußschalter</b> (Page-Turner) – unten die Tasten anlernen.</li>
+    <li><b>USB-MIDI</b> (z. B. dein DTM-Modul): Noten 36/35 = Bass L/R, CC4 = Hi-Hat-Pedal. Nur in Chrome.</li>
+  </ol>
+  <h3>Pedal-Tasten anlernen</h3>
+  <div id="keyRows"></div>
+  <label class="tg"><input type="checkbox" data-k="hhPedal"> Hi-Hat übers Pedal steuern (getreten = zu, los = offen). Aus: Mitte antippen = zu, Rand = offen</label>
+  <label class="tg"><input type="checkbox" data-k="showPedal"> HH-Pedal auf dem Bildschirm zeigen (mit Finger oder Fuß halten)</label>
+  <label class="tg"><input type="checkbox" data-k="ccInv"> MIDI-CC4 umkehren (falls Hi-Hat verkehrt herum reagiert)</label>
+  <div class="sl" style="padding:10px 0"><span>Fuß-Stärke</span><input type="range" data-k="footVel" min="0.3" max="1" step="0.01"><span id="fvv"></span></div>
+  <h3>ESP32-C3 Tasten (fest eingebaut)</h3>
+  <table class="k">
+    <tr><td>Bass L</td><td>A leise · S mittel · D laut</td></tr>
+    <tr><td>Bass R</td><td>J leise · K mittel · L laut</td></tr>
+    <tr><td>Hi-Hat-Pedal</td><td>H halten = zu · G halten = halb offen · loslassen = offen</td></tr>
+  </table>
+  <h3>MIDI</h3>
+  <p id="midiSt">MIDI wird geprüft …</p>
+</div>
+
+<div class="sheet" id="mix">
+  <div class="shd"><h2>Mixer &amp; eigene Sounds</h2><button class="btn" data-close>Schließen</button></div>
+  <p>Bei jedem Instrument kannst du eigene WAV-Dateien laden (auch MP3/OGG). Sie werden im Gerät gespeichert und beim nächsten Start wieder geladen. „Standard“ holt den eingebauten Sound zurück.</p>
+  <label class="tg"><input type="checkbox" data-k="choke"> Becken abdämpfen: Finger nach dem Schlag liegen lassen</label>
+  <div class="sl" style="padding:10px 0"><span>Dynamik</span><input type="range" data-k="dyn" min="0" max="1" step="0.01"><span id="dynv"></span></div>
+  <p style="margin-bottom:10px">Dynamik: wie stark der Trefferpunkt die Lautstärke ändert (Mitte = laut, Rand = leiser).</p>
+  <div id="mixRows"></div>
+  <p style="margin-top:12px" id="lat"></p>
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="rstMix">Mixer zurücksetzen</button><button class="btn" id="rstSnd">Alle eigenen Sounds löschen</button></div>
+  <input type="file" id="file" accept="audio/*,.wav" hidden>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const KIT=[
+ {id:'chinaL',n:'China L',t:'china',x:110,y:175,r:100},
+ {id:'crash1',n:'Crash 1',t:'cym',x:330,y:120,r:110},
+ {id:'splash1',n:'Splash 1',t:'cym',x:520,y:265,r:70},
+ {id:'crash2',n:'Crash 2',t:'cym',x:650,y:100,r:105},
+ {id:'crash3',n:'Crash 3',t:'cym',x:950,y:100,r:105},
+ {id:'splash2',n:'Splash 2',t:'cym',x:1080,y:265,r:70},
+ {id:'crash4',n:'Crash 4',t:'cym',x:1270,y:120,r:110},
+ {id:'chinaR',n:'China R',t:'china',x:1490,y:175,r:100},
+ {id:'hihat',n:'Hi-Hat',t:'hihat',x:160,y:455,r:115},
+ {id:'ride',n:'Ride',t:'ride',x:1440,y:455,r:130},
+ {id:'tom1',n:'Tom 1',t:'drum',x:560,y:420,r:85},
+ {id:'tom2',n:'Tom 2',t:'drum',x:800,y:380,r:90},
+ {id:'tom3',n:'Tom 3',t:'drum',x:1040,y:420,r:95},
+ {id:'snare',n:'Snare',t:'snare',x:400,y:625,r:110},
+ {id:'floor1',n:'Stand-Tom 1',t:'drum',x:1200,y:640,r:110},
+ {id:'floor2',n:'Stand-Tom 2',t:'drum',x:1420,y:790,r:115},
+ {id:'kickL',n:'Bass L',t:'kick',x:640,y:800,r:145},
+ {id:'kickR',n:'Bass R',t:'kick',x:960,y:800,r:145},
+ {id:'hhp',n:'HH-Pedal',t:'pedal',x:175,y:810,r:95}
+];
+const P={};KIT.forEach(p=>{P[p.id]=p;p.cym=['cym','china','ride'].includes(p.t);p.wob=p.cym||p.t==='hihat'});
+const CHS=KIT.filter(p=>p.id!=='hhp').map(p=>p.id);
+// Sound-Slots je Kanal
+const SLOTS={hihat:[['hhClosed','Zu'],['hhHalf','Halb offen'],['hhOpen','Offen'],['hhPedal','Pedal-Tritt']],ride:[['rideBow','Fläche'],['rideBell','Glocke']],snare:[['snare','Fell'],['snareRim','Rimshot']]};
+CHS.forEach(id=>{if(!SLOTS[id])SLOTS[id]=[[id,'Sound']]});
+const LEVEL={kickL:.95,kickR:.95,snare:.85,snareRim:.9,tom1:.8,tom2:.8,tom3:.82,floor1:.86,floor2:.88,hhClosed:.42,hhHalf:.4,hhOpen:.38,hhPedal:.32,rideBow:.4,rideBell:.46,crash1:.42,crash2:.42,crash3:.42,crash4:.44,splash1:.36,splash2:.36,chinaL:.42,chinaR:.42};
+const GM={kickL:[[36]],kickR:[[35]],snare:[[38],[40,'rim'],[37,'rim']],tom1:[[50],[48]],tom2:[[47]],tom3:[[45]],floor1:[[43]],floor2:[[41]],hihat:[[42,'closed'],[22,'closed'],[46,'open'],[26,'open']],hhp:[[44]],ride:[[51],[59],[53,'bell']],crash1:[[49]],crash2:[[57]],crash3:[[30]],crash4:[[31]],splash1:[[55]],splash2:[[54]],chinaL:[[52]],chinaR:[[27]]};
+const SEND={kickL:.3,kickR:.3,snare:1,tom1:.9,tom2:.9,tom3:.9,floor1:.9,floor2:.9};
+const ROOMS={trocken:{n:'Trocken',dec:0,pre:0,wet:0},raum:{n:'Raum',dec:.6,pre:.006,wet:.22,damp:.55},studio:{n:'Studio',dec:1.2,pre:.012,wet:.26,damp:.45},halle:{n:'Halle',dec:2.6,pre:.025,wet:.32,damp:.35},kirche:{n:'Kathedrale',dec:4.8,pre:.04,wet:.34,damp:.28}};
+const VKEYS={KeyA:['kickL',.45],KeyS:['kickL',.72],KeyD:['kickL',1],KeyJ:['kickR',.45],KeyK:['kickR',.72],KeyL:['kickR',1]};
+const KEY='dtmTitanDrums.v1';
+const DEF={room:'studio',wet:.26,master:.85,dyn:.45,choke:true,hhPedal:false,showPedal:true,footVel:.9,ccInv:false,keys:{kickL:['ArrowLeft','PageUp'],kickR:['ArrowRight','PageDown'],hhp:['ArrowDown','Space']},ch:{}};
+CHS.concat('hhp').forEach(id=>DEF.ch[id]={vol:1,tune:0,send:SEND[id]??.8,notes:GM[id]||[]});
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=(()=>{try{const j=JSON.parse(localStorage.getItem(KEY));if(j){const s=clone(DEF);for(const k in j)if(k!=='ch'&&k!=='keys')s[k]=j[k];Object.assign(s.keys,j.keys||{});for(const id in j.ch||{})if(s.ch[id])Object.assign(s.ch[id],j.ch[id]);return s}}catch(e){}return clone(DEF)})();
+let svT;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
+
+// ---------- Audio-Grundgerüst ----------
+const AC=window.AudioContext||window.webkitAudioContext;
+let ctx;try{ctx=new AC({latencyHint:'interactive'})}catch(e){ctx=new AC()}
+const SR=ctx.sampleRate;
+const master=ctx.createGain(),comp=ctx.createDynamicsCompressor(),dry=ctx.createGain(),revIn=ctx.createGain(),pre=ctx.createDelay(.2),conv=ctx.createConvolver(),wet=ctx.createGain();
+comp.threshold.value=-8;comp.knee.value=6;comp.ratio.value=5;comp.attack.value=.002;comp.release.value=.15;
+dry.connect(master);revIn.connect(pre);pre.connect(conv);conv.connect(wet);wet.connect(master);master.connect(comp);comp.connect(ctx.destination);
+const CH={};
+CHS.forEach(id=>{const p=P[id];const inp=ctx.createGain(),snd=ctx.createGain();let out=inp;
+ if(ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=Math.max(-.8,Math.min(.8,(p.x-800)/800*.75));inp.connect(pn);out=pn}
+ out.connect(dry);out.connect(snd);snd.connect(revIn);CH[id]={inp,snd,voices:[]}});
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeIR(dec,damp){const len=Math.max(64,Math.floor(SR*dec)),b=ctx.createBuffer(2,len,SR);for(let c=0;c<2;c++){const d=b.getChannelData(c),r=rng(77+c*13);let y=0;for(let i=0;i<len;i++){const t=i/len,k=.92-(.92-damp*.4)*t;y+=k*((r()*2-1)-y);d[i]=y*Math.exp(-6.9*t)*(i<SR*.004?i/(SR*.004):1)}}return b}
+function applyMix(){master.gain.value=S.master;const R=ROOMS[S.room]||ROOMS.studio;wet.gain.value=S.room==='trocken'?0:S.wet;pre.delayTime.value=R.pre;CHS.forEach(id=>{CH[id].inp.gain.value=S.ch[id].vol;CH[id].snd.gain.value=S.ch[id].send})}
+function setRoom(r,resetWet){S.room=r;const R=ROOMS[r];if(R.dec>0)conv.buffer=makeIR(R.dec,R.damp);if(resetWet)S.wet=R.wet;$('#wet').value=S.wet;$('#wet').disabled=r==='trocken';document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.r===r));applyMix();save()}
+
+// ---------- Klang-Synthese (eingebaute Sounds) ----------
+function sat(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
+function shp(oc,k){const w=oc.createWaveShaper();w.curve=sat(k);w.oversample='2x';return w}
+function fil(oc,type,f,q=.7){const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b}
+function osc(oc,type,f){const o=oc.createOscillator();o.type=type;o.frequency.value=f;o.start(0);return o}
+function env(oc,peak,tau,hold=0){const g=oc.createGain();g.gain.setValueAtTime(peak,0);g.gain.setTargetAtTime(0,hold,tau);return g}
+function nz(oc,seed){const n=oc.length,b=oc.createBuffer(1,n,oc.sampleRate),d=b.getChannelData(0),r=rng(seed);for(let i=0;i<n;i++)d[i]=r()*2-1;const s=oc.createBufferSource();s.buffer=b;s.start(0);return s}
+const chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]};
+const kickS=(f0,seed,punch)=>(oc,out)=>{
+ const o=oc.createOscillator();o.type='sine';o.frequency.setValueAtTime(f0*4,0);o.frequency.exponentialRampToValueAtTime(f0*1.4,.025);o.frequency.exponentialRampToValueAtTime(f0,.18);o.start(0);
+ chain(o,env(oc,1,.16,.03),shp(oc,1.8),out);
+ chain(nz(oc,seed),fil(oc,'bandpass',3500,.8),env(oc,.8*punch,.006),out);
+ chain(nz(oc,seed+1),fil(oc,'lowpass',260),env(oc,1,.025),out)};
+const snareS=(f,seed,rim)=>(oc,out)=>{
+ (rim?[[f*1.1,1,.05],[f*1.9,.7,.04],[f*3.1,.4,.03]]:[[f,1,.045],[f*1.65,.55,.035],[f*2.7,.25,.025]]).forEach(([fr,a,tau])=>{const o=oc.createOscillator();o.type='triangle';o.frequency.setValueAtTime(fr*1.3,0);o.frequency.exponentialRampToValueAtTime(fr,.015);o.start(0);chain(o,env(oc,a*.8,tau),out)});
+ const pk=fil(oc,'peaking',6000,.8);pk.gain.value=5;
+ chain(nz(oc,seed),fil(oc,'highpass',1800),pk,env(oc,rim?1:1.25,rim?.06:.085,.004),out);
+ chain(nz(oc,seed+5),fil(oc,'bandpass',1100,.9),env(oc,.8,.02),out);
+ if(rim){chain(nz(oc,seed+9),fil(oc,'bandpass',3000,3),env(oc,3,.004),out);chain(osc(oc,'sine',1700),env(oc,.4,.03),out)}};
+const tomS=(f,tau,seed)=>(oc,out)=>{
+ const o=oc.createOscillator();o.type='sine';o.frequency.setValueAtTime(f*1.9,0);o.frequency.exponentialRampToValueAtTime(f*1.05,.04);o.frequency.exponentialRampToValueAtTime(f*.93,tau*4);o.start(0);
+ chain(o,env(oc,1,tau,.01),shp(oc,1.4),out);
+ const o2=oc.createOscillator();o2.type='sine';o2.frequency.setValueAtTime(f*2.6,0);o2.frequency.exponentialRampToValueAtTime(f*1.5,.05);o2.start(0);chain(o2,env(oc,.3,tau*.45),out);
+ chain(nz(oc,seed),fil(oc,'bandpass',Math.min(f*7,4000),.9),env(oc,.8,.01),out);
+ chain(nz(oc,seed+3),fil(oc,'lowpass',f*3.5),env(oc,.6,.05),out)};
+const R808=[1,1.4826,1.8005,2.5463,2.6305,3.8965];
+const rr=(n,seed,lo,hi)=>{const r=rng(seed),a=[];for(let i=0;i<n;i++)a.push(lo*Math.pow(hi/lo,r()));return a};
+const metalS=o=>(oc,out)=>{
+ const {base,ratios,type='square',hp=6000,bp=0,bpq=.8,tau=.5,oa=1,na=.5,nhp=7000,dark=0,dist=0,strike=.6,st=.03,seed=1}=o;
+ const sum=oc.createGain();sum.gain.value=1/Math.sqrt(ratios.length);ratios.forEach(r=>osc(oc,type,base*r).connect(sum));
+ let node=sum;if(dist)node=chain(node,shp(oc,dist));node=chain(node,fil(oc,'highpass',hp));if(bp)node=chain(node,fil(oc,'bandpass',bp,bpq));
+ const lp=fil(oc,'lowpass',16000,.5);if(dark){lp.frequency.setValueAtTime(16000,0);lp.frequency.exponentialRampToValueAtTime(dark,tau*3)}
+ chain(node,env(oc,oa,tau,.002),lp);chain(nz(oc,seed),fil(oc,'highpass',nhp),env(oc,na,tau*.8,.002),lp);
+ if(strike)chain(nz(oc,seed+11),fil(oc,'highpass',3000),env(oc,strike,st),lp);lp.connect(out)};
+const HH=R808.concat(R808.map(x=>x*1.47));
+const hh=(tau,extra={})=>metalS(Object.assign({base:205.3,ratios:HH,hp:7000,bp:10000,bpq:.6,tau,na:.35,nhp:8000,strike:.5,st:.006,seed:21},extra));
+const bellS=seed=>(oc,out)=>{[[760,1,.9],[1512,.6,.7],[2290,.5,.55],[3010,.35,.45],[3800,.3,.35],[5170,.2,.25]].forEach(([f,a,tau])=>chain(osc(oc,'sine',f),env(oc,a*.6,tau,.002),out));metalS({base:420,ratios:rr(8,seed,1,10),hp:3000,tau:.6,oa:.25,na:.1,nhp:6000,strike:.9,st:.008,seed})(oc,out)};
+const rideS=seed=>(oc,out)=>{[[2650,.22,.5],[3900,.16,.4],[5300,.1,.3]].forEach(([f,a,tau])=>chain(osc(oc,'sine',f),env(oc,a,tau,.002),out));metalS({base:380,ratios:rr(10,seed,1,9),hp:2500,tau:1,oa:.6,na:.25,nhp:5000,dark:5000,strike:.9,st:.012,seed})(oc,out)};
+const crashS=(base,seed,tau,hp,dark)=>metalS({base,ratios:rr(14,seed,1,14),hp,tau,dark,na:.7,nhp:3500,strike:.8,st:.04,seed});
+const splashS=(base,seed,tau)=>metalS({base,ratios:rr(12,seed,1,10),hp:2500,tau,dark:6000,na:.6,nhp:5000,strike:.7,st:.02,seed});
+const chinaS=(base,seed,bp,tau)=>metalS({base,ratios:rr(12,seed,1,12),type:'sawtooth',dist:4,hp:500,bp,bpq:.5,tau,dark:3000,na:.9,nhp:2500,strike:1,st:.03,seed});
+const SOUNDS=[
+ ['kickL',.9,kickS(52,1,1)],['kickR',.9,kickS(49,2,.9)],['snare',.8,snareS(190,3,false)],['snareRim',.7,snareS(200,4,true)],
+ ['tom1',1.1,tomS(215,.13,5)],['tom2',1.2,tomS(178,.15,6)],['tom3',1.4,tomS(148,.18,7)],['floor1',1.7,tomS(112,.23,8)],['floor2',1.9,tomS(90,.27,9)],
+ ['hhClosed',.35,hh(.018)],['hhHalf',.8,hh(.08,{dark:8000})],['hhOpen',1.6,hh(.22,{dark:7000})],['hhPedal',.3,hh(.012,{hp:6000,na:.2,strike:.25})],
+ ['rideBow',5,rideS(31)],['rideBell',4,bellS(32)],
+ ['crash1',4,crashS(300,41,.7,900,4500)],['crash2',3.6,crashS(340,42,.6,1200,5000)],['crash3',3.8,crashS(360,43,.65,1100,4800)],['crash4',4.5,crashS(280,44,.8,800,3800)],
+ ['splash1',1.6,splashS(520,51,.22)],['splash2',1.4,splashS(600,52,.18)],
+ ['chinaL',3.5,chinaS(200,61,2800,.55)],['chinaR',3.2,chinaS(240,62,3400,.5)]];
+const BUF={},STD={},USER={};
+async function renderAll(){for(let i=0;i<SOUNDS.length;i++){const [k,dur,fn]=SOUNDS[i];$('#stTxt').textContent=`Sounds werden erzeugt … ${i+1} / ${SOUNDS.length}`;
+ const oc=new OfflineAudioContext(1,Math.ceil(dur*SR),SR);const out=oc.createGain();out.connect(oc.destination);fn(oc,out);const b=await oc.startRendering();
+ const d=b.getChannelData(0);let pk=0;for(let j=0;j<d.length;j++){const a=Math.abs(d[j]);if(a>pk)pk=a}const g=pk?1/pk:1,fs=Math.floor(d.length*.94);for(let j=0;j<d.length;j++)d[j]*=g*(j>fs?1-(j-fs)/(d.length-fs):1);
+ STD[k]=b;if(!BUF[k])BUF[k]=b}}
+
+// ---------- Eigene Sounds (IndexedDB) ----------
+let db=null;
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('dtmTitanSounds',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}})}
+const dbOp=(mode,fn)=>new Promise(res=>{if(!db)return res(null);try{const tx=db.transaction('s',mode),st=tx.objectStore('s'),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>res(null)}catch(e){res(null)}});
+async function loadUser(){await openDB();const keys=await dbOp('readonly',s=>s.getAllKeys())||[];for(const k of keys){const rec=await dbOp('readonly',s=>s.get(k));if(rec&&rec.data){try{BUF[k]=await decode(rec.data.slice(0));USER[k]=rec.name||'eigene Datei'}catch(e){}}}}
+function decode(ab){return new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}
+let fileSlot=null;
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!fileSlot)return;const k=fileSlot;fileSlot=null;
+ try{const ab=await f.arrayBuffer();const b=await decode(ab.slice(0));BUF[k]=b;USER[k]=f.name;await dbOp('readwrite',s=>s.put({name:f.name,data:ab},k));renderMix()}catch(err){$('#lat').textContent='Datei konnte nicht gelesen werden: '+f.name}});
+async function resetSlot(k){BUF[k]=STD[k];delete USER[k];await dbOp('readwrite',s=>s.delete(k));renderMix()}
+
+// ---------- Spielen ----------
+function fade(v,t,tau){try{v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.setTargetAtTime(0,t,tau);v.s.stop(t+tau*8)}catch(e){}}
+function choke(ch,test){const t=ctx.currentTime;CH[ch].voices.forEach(v=>{if(!test||test(v.k))fade(v,t,.025)})}
+function play(k,ch,vel){const b=BUF[k];if(!b||!CH[ch])return;const t=ctx.currentTime,v=Math.max(.03,Math.min(1,vel));
+ const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=Math.pow(2,S.ch[ch].tune/12)*(1+(Math.random()-.5)*.01);
+ const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=700+19300*v*v;f.Q.value=.3;
+ const g=ctx.createGain();g.gain.value=Math.pow(v,1.6)*(USER[k]?.9:(LEVEL[k]||.8));
+ s.connect(f);f.connect(g);g.connect(CH[ch].inp);s.start(t);
+ const vo={s,g,k},arr=CH[ch].voices;arr.push(vo);s.onended=()=>{const i=arr.indexOf(vo);if(i>=0)arr.splice(i,1);try{g.disconnect()}catch(e){}};
+ if(arr.length>8)fade(arr[0],t,.02)}
+let pedal=0,footHH=false,ccSeen=false; // pedal: 0 offen, 1 halb, 2 zu
+const pedalMode=()=>S.hhPedal||footHH||ccSeen;
+function trigger(id,vel,d,art){
+ if(id==='hhp'){pedalPress(vel,2);return}
+ if(id==='hihat'){let k;if(art==='closed')k='hhClosed';else if(art==='open')k='hhOpen';else if(pedalMode())k=pedal===2?'hhClosed':pedal===1?'hhHalf':'hhOpen';else k=(d==null||d<.55)?'hhClosed':'hhOpen';
+  choke('hihat',x=>x==='hhOpen'||x==='hhHalf');play(k,'hihat',vel)}
+ else if(id==='ride')play(art==='bell'||(d!=null&&d<.3)?'rideBell':'rideBow','ride',vel);
+ else if(id==='snare')play(art==='rim'||(d!=null&&d>.86)?'snareRim':'snare','snare',vel);
+ else play(id,id,vel);
+ flash(id,vel)}
+function pedalPress(vel,lvl){const was=pedal;pedal=lvl;if(lvl===2&&was!==2){choke('hihat',x=>x==='hhOpen'||x==='hhHalf');play('hhPedal','hihat',vel*.85);flash('hhp',vel)}hhUI()}
+function pedalRelease(){pedal=0;hhUI()}
+
+// ---------- Set zeichnen ----------
+const stage=$('#stage'),wrap=$('#wrap');
+KIT.forEach(p=>{const el=document.createElement('div');let cls='pad '+(p.t==='hihat'?'cym':p.t==='ride'?'cym ride':p.t==='china'?'cym china':p.t==='snare'?'drum':p.t);
+ el.className=cls;let w=p.r*2,h=p.r*2;if(p.t==='pedal'){w=130;h=200}
+ el.style.cssText=`left:${p.x-w/2}px;top:${p.y-h/2}px;width:${w}px;height:${h}px`;
+ el.innerHTML=`<div class="fl"></div>${p.t==='hihat'?'<div class="zone"></div><div class="hst"></div>':''}<div class="lb">${p.n}${p.t==='kick'?'<small>DTM TITAN</small>':''}</div>`;
+ stage.appendChild(el);p.el=el});
+function hhUI(){const h=P.hihat.el;h.querySelector('.zone').style.display=pedalMode()?'none':'';h.querySelector('.hst').textContent=pedalMode()?(pedal===2?'ZU':pedal===1?'HALB':'OFFEN'):'Mitte zu · Rand auf';P.hhp.el.classList.toggle('dn',pedal===2);P.hhp.el.style.display=S.showPedal?'':'none'}
+function flash(id,vel){const p=P[id],el=p.el;if(!el||!el.animate)return;el.firstChild.animate([{opacity:.25+.55*vel},{opacity:0}],{duration:p.wob?420:200,easing:'ease-out'});
+ if(p.wob)el.animate([{transform:`rotate(${-3*vel}deg) scale(${1+.03*vel})`},{transform:`rotate(${1.5*vel}deg)`},{transform:'none'}],{duration:520,easing:'ease-out'});
+ else el.animate([{transform:`scale(${1-.05*vel})`},{transform:'none'}],{duration:150,easing:'ease-out'})}
+let rect,sc=1;
+function layout(){const w=wrap.clientWidth,h=wrap.clientHeight;sc=Math.min(w/1600,h/1000);stage.style.transform=`translate(${(w-1600*sc)/2}px,${(h-1000*sc)/2}px) scale(${sc})`;rect=stage.getBoundingClientRect()}
+addEventListener('resize',()=>setTimeout(layout,60));layout();
+function hitTest(cx,cy){const x=(cx-rect.left)/sc,y=(cy-rect.top)/sc;let best=null,bd=9;for(const p of KIT){if(p.id==='hhp'&&!S.showPedal)continue;const d=Math.hypot(x-p.x,y-p.y)/p.r;if(d<1.08&&d<bd){bd=d;best=p}}return best&&{p:best,d:Math.min(bd,1)}}
+
+// ---------- Eingaben ----------
+let ready=false;const unlock=()=>{if(ctx.state!=='running')ctx.resume()};
+const act=new Map();
+wrap.addEventListener('pointerdown',e=>{e.preventDefault();if(!ready)return;unlock();const h=hitTest(e.clientX,e.clientY);if(!h)return;const p=h.p;
+ let vel=p.id==='hhp'?S.footVel:(1-S.dyn*.55*(p.cym?h.d*.5:h.d))*(1+(Math.random()-.5)*.06);
+ if(e.pointerType==='pen'&&e.pressure>0)vel=.25+.75*e.pressure;
+ trigger(p.id,vel,h.d);const a={id:p.id};
+ if(S.choke&&p.cym)a.tm=setTimeout(()=>{if(act.get(e.pointerId)===a)choke(p.id)},380);
+ act.set(e.pointerId,a)},{passive:false});
+const up=e=>{const a=act.get(e.pointerId);if(!a)return;act.delete(e.pointerId);clearTimeout(a.tm);if(a.id==='hhp')pedalRelease()};
+wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);
+addEventListener('contextmenu',e=>e.preventDefault());
+let learnKey=null;const held=new Set();
+addEventListener('keydown',e=>{const c=e.code||e.key;
+ if(learnKey){e.preventDefault();S.keys[learnKey]=[c];learnKey=null;save();renderFoot();return}
+ const learned=['kickL','kickR','hhp'].find(id=>S.keys[id].includes(c));
+ if(learned||VKEYS[c]||c==='KeyH'||c==='KeyG'){e.preventDefault();if(e.repeat||!ready)return;unlock();
+  if(learned==='hhp'||c==='KeyH'){footHH=true;held.add(c);pedalPress(S.footVel,2)}
+  else if(c==='KeyG'&&!learned){footHH=true;held.add(c);if(pedal!==2)pedalPress(S.footVel,1)}
+  else if(learned)trigger(learned,S.footVel*(1+(Math.random()-.5)*.04),null);
+  else trigger(VKEYS[c][0],VKEYS[c][1],null)}});
+addEventListener('keyup',e=>{const c=e.code||e.key;if(!held.has(c))return;held.delete(c);
+ if([...held].some(k=>k==='KeyH'||S.keys.hhp.includes(k)))return;if(held.has('KeyG')){pedal=1;hhUI();return}pedalRelease()});
+
+// ---------- MIDI ----------
+let NOTE={},midiLearn=null,midiTxt='';
+const buildNotes=()=>{NOTE={};for(const id in S.ch)for(const n of S.ch[id].notes||[])NOTE[n[0]]=[id,n[1]||null]};buildNotes();
+function onMidi(m){const [st,d1,d2]=m.data,c=st&0xf0;
+ if(c===0x90&&d2>0){if(midiLearn){S.ch[midiLearn].notes=[[d1]];midiLearn=null;buildNotes();save();renderMix();return}
+  if(!ready)return;unlock();const h=NOTE[d1];if(!h)return;const v=d2/127;
+  if(h[0]==='hhp'){if(ccSeen){play('hhPedal','hihat',v*.85);flash('hhp',v)}else{pedalPress(v,2);setTimeout(pedalRelease,60)}}else trigger(h[0],v,null,h[1])}
+ else if(c===0xB0&&d1===4){ccSeen=true;const val=S.ccInv?127-d2:d2;const lvl=val>=90?2:val>=40?1:0;if(lvl===2&&pedal!==2)choke('hihat',x=>x==='hhOpen'||x==='hhHalf');pedal=lvl;hhUI()}}
+if(navigator.requestMIDIAccess){navigator.requestMIDIAccess().then(acc=>{const bind=()=>{const n=[];acc.inputs.forEach(i=>{i.onmidimessage=onMidi;n.push(i.name)});midiTxt=n.length?'Verbunden: '+n.join(', '):'Kein MIDI-Gerät angeschlossen.';$('#midiSt').textContent=midiTxt};bind();acc.onstatechange=bind}).catch(()=>{$('#midiSt').textContent='MIDI-Zugriff nicht erlaubt (in Chrome öffnen).'})}
+else $('#midiSt').textContent='Web-MIDI gibt es hier nicht. Für USB-MIDI die Seite in Chrome öffnen – die Bluetooth-Pedale (ESP32-C3) gehen überall.';
+
+// ---------- Oberfläche ----------
+const KN={ArrowLeft:'Pfeil links',ArrowRight:'Pfeil rechts',ArrowUp:'Pfeil hoch',ArrowDown:'Pfeil runter',Space:'Leertaste',PageUp:'Bild hoch',PageDown:'Bild runter',Enter:'Enter'};
+const kn=c=>KN[c]||(c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):c);
+function renderFoot(){$('#keyRows').innerHTML=[['kickL','Bass L'],['kickR','Bass R'],['hhp','Hi-Hat-Pedal']].map(([id,n])=>`<div class="row"><span class="nm">${n}</span><span class="kv">${S.keys[id].map(kn).join(' / ')}</span><button class="btn ${learnKey===id?'lrn':''}" data-lk="${id}">${learnKey===id?'Pedal jetzt treten …':'Anlernen'}</button></div>`).join('');
+ document.querySelectorAll('#foot [data-k]').forEach(i=>{if(i.type==='checkbox')i.checked=!!S[i.dataset.k];else i.value=S[i.dataset.k]});$('#fvv').textContent=Math.round(S.footVel*100)+'%'}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderMix(){$('#mixRows').innerHTML=CHS.map(id=>{const c=S.ch[id];return `<div class="mx"><div class="t"><span>${P[id].n}</span><button class="btn ${midiLearn===id?'lrn':''}" data-ml="${id}" style="padding:6px 10px;min-height:34px;font-size:12px">${midiLearn===id?'Pad anschlagen …':'MIDI '+(c.notes||[]).map(n=>n[0]).join('/')}</button></div>
+ <div class="sl"><span>Lautst.</span><input type="range" min="0" max="1.5" step="0.01" value="${c.vol}" data-c="${id}" data-f="vol"><span>${Math.round(c.vol*100)}</span></div>
+ <div class="sl"><span>Stimmung</span><input type="range" min="-12" max="12" step="0.5" value="${c.tune}" data-c="${id}" data-f="tune"><span>${c.tune>0?'+':''}${c.tune}</span></div>
+ <div class="sl"><span>Hall</span><input type="range" min="0" max="1.5" step="0.01" value="${c.send}" data-c="${id}" data-f="send"><span>${Math.round(c.send*100)}</span></div>
+ ${SLOTS[id].map(([k,n])=>`<div class="snd"><b>${n}</b>${USER[k]?`<span class="tag u">${esc(USER[k])}</span>`:'<span class="tag">eingebaut</span>'}<button class="btn" data-ld="${k}">WAV laden</button>${USER[k]?`<button class="btn" data-rs="${k}">Standard</button>`:''}<button class="btn" data-pv="${k}" data-ch="${id}">Hören</button></div>`).join('')}</div>`}).join('');
+ $('#dynv').textContent=Math.round(S.dyn*100)+'%';document.querySelectorAll('#mix [data-k]').forEach(i=>{if(i.type==='checkbox')i.checked=!!S[i.dataset.k];else i.value=S[i.dataset.k]});
+ $('#lat').textContent=`Audio: ${SR} Hz · Latenz ca. ${Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000)||'–'} ms`}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.open){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('op'));$('#'+b.dataset.open).classList.add('op');$('#veil').classList.add('op');b.dataset.open==='foot'?renderFoot():renderMix()}
+ else if(b.dataset.close!==undefined){closeSheets()}
+ else if(b.dataset.lk){learnKey=learnKey===b.dataset.lk?null:b.dataset.lk;renderFoot()}
+ else if(b.dataset.ml){midiLearn=midiLearn===b.dataset.ml?null:b.dataset.ml;renderMix()}
+ else if(b.dataset.ld){fileSlot=b.dataset.ld;$('#file').click()}
+ else if(b.dataset.rs)resetSlot(b.dataset.rs);
+ else if(b.dataset.pv){unlock();play(b.dataset.pv,b.dataset.ch,.9)}
+ else if(b.dataset.r)setRoom(b.dataset.r,true)});
+function closeSheets(){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('op'));$('#veil').classList.remove('op');learnKey=null;midiLearn=null;if(document.activeElement)document.activeElement.blur()}
+$('#veil').addEventListener('pointerdown',closeSheets);
+document.addEventListener('input',e=>{const i=e.target;
+ if(i.dataset.c){const c=S.ch[i.dataset.c],f=i.dataset.f;c[f]=+i.value;i.nextElementSibling.textContent=f==='tune'?(c[f]>0?'+':'')+c[f]:Math.round(c[f]*100);applyMix();save()}
+ else if(i.dataset.k){S[i.dataset.k]=i.type==='checkbox'?i.checked:+i.value;$('#fvv').textContent=Math.round(S.footVel*100)+'%';$('#dynv').textContent=Math.round(S.dyn*100)+'%';hhUI();save()}
+ else if(i.id==='wet'){S.wet=+i.value;applyMix();save()}
+ else if(i.id==='vol'){S.master=+i.value;applyMix();save()}});
+$('#rstMix').addEventListener('click',()=>{CHS.concat('hhp').forEach(id=>S.ch[id]=clone(DEF.ch[id]));buildNotes();applyMix();save();renderMix()});
+$('#rstSnd').addEventListener('click',async()=>{for(const k of Object.keys(USER))await resetSlot(k)});
+$('#fs').addEventListener('click',()=>{try{const d=document.documentElement;document.fullscreenElement?document.exitFullscreen():(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}catch(e){}setTimeout(layout,300)});
+$('#rooms').innerHTML=Object.entries(ROOMS).map(([k,r])=>`<button class="chip" data-r="${k}">${r.n}</button>`).join('');
+$('#vol').value=S.master;setRoom(S.room,false);hhUI();
+$('#go').addEventListener('click',()=>{unlock();const b=ctx.createBuffer(1,1,SR),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start();$('#start').style.display='none';ready=true;layout();try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}});
+(async()=>{await loadUser();await renderAll();$('#stTxt').textContent='Alle Sounds bereit – 19 Instrumente.';const g=$('#go');g.disabled=false;g.textContent='Tippen zum Spielen'})();
+}
+</script>
+</body>
+</html>
